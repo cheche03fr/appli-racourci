@@ -38,9 +38,16 @@ function keyId(code, e0) {
   return e0 ? `e0-${code}` : String(code);
 }
 
-/** Readable name of a key id, e.g. "Num7"; unknown keys show their id. */
-function keyLabel(id) {
-  return nameById.get(id) || `Touche ${id}`;
+const LAYOUT_KEY = /^[A-Z0-9]$/;
+const noLayout = () => null;
+
+/**
+ * Readable name of a key id, e.g. "Num7"; unknown keys show their id.
+ * @param {(scanCode: number) => string | null} charOf letter/digit printed on that key for the current layout
+ */
+function keyLabel(id, charOf = noLayout) {
+  const layoutChar = /^\d+$/.test(id) ? charOf(Number(id)) : null;
+  return layoutChar || nameById.get(id) || `Touche ${id}`;
 }
 
 function resolveKeyName(name) {
@@ -50,16 +57,19 @@ function resolveKeyName(name) {
 
 /**
  * Parses "Ctrl+Shift+M" into the strokes to send: every key down in order, then up in reverse.
+ * Letters and digits follow the keyboard layout (Ctrl+A is the key printing A, also on AZERTY).
  * @param {string} shortcut
+ * @param {(char: string) => number | null} scanCodeOf scan code of a letter/digit for the current layout
  * @returns {{code: number, state: number}[]}
  */
-function shortcutToStrokes(shortcut) {
+function shortcutToStrokes(shortcut, scanCodeOf = noLayout) {
   const names = String(shortcut).split('+').filter((part) => part.trim() !== '');
   if (names.length === 0) throw new Error('Raccourci vide');
   const keys = names.map((name) => {
     const resolved = resolveKeyName(name);
     if (!resolved) throw new Error(`Touche inconnue : « ${name.trim()} »`);
-    return KEYS[resolved];
+    const layoutCode = LAYOUT_KEY.test(resolved) ? scanCodeOf(resolved) : null;
+    return layoutCode ? [layoutCode] : KEYS[resolved];
   });
   const stroke = ([code, e0], up) => ({ code, state: (up ? KEY_UP : KEY_DOWN) | (e0 ? KEY_E0 : 0) });
   return [...keys.map((key) => stroke(key, false)), ...[...keys].reverse().map((key) => stroke(key, true))];

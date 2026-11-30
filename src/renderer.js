@@ -252,6 +252,8 @@ function initEditor() {
   $('f-obs-load').addEventListener('click', (event) => editorTask(() => loadObsNames(event.currentTarget), event.currentTarget));
   $('f-test').addEventListener('click', (event) => editorTask(() => api.testAction(readAction()), event.currentTarget));
   $('f-cancel').addEventListener('click', () => $('editor').close());
+  $('f-record').addEventListener('click', recordShortcut);
+  $('editor').addEventListener('close', () => { if (recording) api.cancelRecord(); });
   $('f-delete').addEventListener('click', (event) => editorTask(async () => {
     state = await api.deleteBinding(editing.id);
     $('editor').close();
@@ -266,6 +268,35 @@ function initEditor() {
       toast(`Touche ${editing.keyLabel} enregistrée.`, 'ok');
     }, $('f-save'));
   });
+}
+
+// ---- Record a shortcut ----
+
+let recording = false;
+
+/** The driver records the combination before Windows sees it, so Alt+Tab or Win+D are recorded, not executed. */
+async function recordShortcut() {
+  if (recording) {
+    api.cancelRecord();
+    return;
+  }
+  const button = $('f-record');
+  const field = $('f-keys');
+  recording = true;
+  button.textContent = 'Appuie sur les touches…';
+  button.classList.add('primary');
+  field.placeholder = 'Échap pour annuler';
+  $('editor-error').textContent = '';
+  try {
+    field.value = await api.recordShortcut();
+  } catch (error) {
+    if (error.message !== 'Annulé') $('editor-error').textContent = error.message;
+  } finally {
+    recording = false;
+    button.textContent = 'Enregistrer la combinaison';
+    button.classList.remove('primary');
+    field.placeholder = 'Ctrl+Shift+M';
+  }
 }
 
 // ---- Learn a new key ----

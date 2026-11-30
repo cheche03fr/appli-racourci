@@ -22,6 +22,8 @@ contextBridge.exposeInMainWorld('api', {
   forgetKeyboard: invoke('forget-keyboard'),
   learnKey: invoke('learn-key'),
   cancelLearn: invoke('cancel-learn'),
+  recordShortcut: invoke('record-shortcut'),
+  cancelRecord: invoke('cancel-record'),
   saveBinding: invoke('save-binding'),
   deleteBinding: invoke('delete-binding'),
   testAction: invoke('test-action'),

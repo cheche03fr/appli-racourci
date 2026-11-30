@@ -7,8 +7,9 @@ Journal de développement d'**Appli Racourci**, l'application Windows qui transf
 ## Sommaire
 1. [Les fondations](#1-les-fondations--v010)
 2. [Le clavier devient un Stream Deck](#2-le-clavier-devient-un-stream-deck--v020)
-3. [Leçons techniques](#3-leçons-techniques)
-4. [Et après ?](#4-et-après-)
+3. [Raccourcis : enregistrement et clavier AZERTY](#3-raccourcis--enregistrement-et-clavier-azerty--v021)
+4. [Leçons techniques](#4-leçons-techniques)
+5. [Et après ?](#5-et-après-)
 
 ---
 
@@ -42,16 +43,33 @@ L'objectif : un clavier en plus (un pavé numérique USB, par exemple) dont les 
 - **Sécurité** : toute donnée venant de la fenêtre ou du fichier de configuration est validée (types d'action autorisés, fichiers son par extension, adresse OBS en `ws://` ou `wss://`). Le mot de passe OBS est chiffré avec le compte Windows (DPAPI). Un fichier de configuration corrompu est mis de côté, jamais écrasé.
 - **Nouvelle icône** : quatre touches, dont une ambrée.
 - **16 tests** : codes des touches, conversion des raccourcis, retrouver le clavier après un débranchement, validation de la configuration, répartition des actions.
-- Vérifié : l'appli et sa version installée démarrent sans erreur et détectent l'absence du pilote, et l'installeur est signé `cheche03fr`. **Pas encore vérifié** : la capture réelle des touches, parce que le pilote n'est pas installé sur le PC de développement.
+- Vérifié : l'appli et sa version installée démarrent sans erreur et détectent l'absence du pilote, et l'installeur est signé `cheche03fr`.
+- **Vérifié en conditions réelles** (après installation du pilote et redémarrage) : un clavier Corsair est choisi comme Stream Deck parmi 5 périphériques de type clavier. Sa touche Q baisse le volume de Windows, **aucun « q » n'arrive dans le Bloc-notes**, et le clavier principal écrit normalement.
 
-## 3. Leçons techniques
+## 3. Raccourcis : enregistrement et clavier AZERTY — v0.2.1
+*30 novembre 2026*
+
+Premier retour du terrain : impossible de configurer un raccourci.
+
+- **Bouton « Enregistrer la combinaison »** : on appuie sur la combinaison voulue avec le clavier principal (par exemple Ctrl + Maj + M), et elle s'écrit toute seule dans le champ. Échap annule. Le champ reste modifiable à la main, ce qui est nécessaire pour les raccourcis avec la touche Windows, que Windows intercepte avant l'appli.
+- **Bug corrigé, clavier AZERTY** : les lettres étaient envoyées à leur position sur un clavier américain, donc `Ctrl+A` arrivait comme `Ctrl+Q` et `Ctrl+Z` comme `Ctrl+W`. Les lettres et les chiffres suivent maintenant la disposition réelle du clavier : l'appli demande à Windows (`MapVirtualKeyW`) quelle touche porte quelle lettre.
+- Pour la même raison, les touches du clavier Stream Deck portent maintenant le nom imprimé dessus : la touche appelée « Q » sur un AZERTY s'appelle désormais « A ».
+- 4 tests de plus (20 au total), dont un qui interroge la vraie disposition du PC.
+
+**v0.2.2** — Deuxième retour : `Alt+Tab` s'exécutait au lieu d'être enregistré, parce que Windows traite ce raccourci avant toute application. L'enregistrement passe donc maintenant par le **pilote Interception**. Pendant quelques secondes, tous les claviers sont capturés : la combinaison est lue et avalée **avant Windows**. `Alt+Tab`, `Win+D` ou `Ctrl+Échap` sont donc enregistrés sans être exécutés. Le mécanisme est le même que pour choisir le clavier Stream Deck : une « session exclusive » courte, qui s'arrête dès que la combinaison est lue, sur Échap ou au bout de 20 secondes. Une touche déjà enfoncée au début de la session est relâchée normalement, pour qu'elle ne reste pas « coincée » dans Windows. 4 tests de plus (24 au total).
+
+**v0.2.3** — Troisième retour : `Alt+Tab` était bien enregistré, mais la touche du Corsair ne faisait plus rien. Le diagnostic s'est fait par élimination. L'envoi direct d'`Alt+Tab` par le pilote marchait, et l'action déclenchée de l'intérieur de l'appli (via le débogueur Chromium) aussi. Seul l'appui physique échouait, et un simple redémarrage de l'appli le réparait. La cause : pour ignorer les répétitions d'une touche maintenue, l'appli retenait les touches « enfoncées » jusqu'à leur relâchement. Pendant une session exclusive, ce relâchement était avalé par la session, et la touche restait marquée enfoncée pour toujours. Correctifs : la liste est vidée à la fin de chaque session, et une touche silencieuse depuis plus de 1,1 s compte comme un nouvel appui (les répétitions de Windows arrivent toujours avant). Une touche ne peut donc plus rester bloquée. 3 tests de plus (27 au total).
+
+## 4. Leçons techniques
 
 - **`contextBridge` crée une variable globale** : `exposeInMainWorld('api', …)` définit `api` dans la page. Écrire `const api = window.api` dans un script classique provoque une `SyntaxError` qui bloque tout le script, et la fenêtre restait vide sans message visible. L'erreur n'est apparue qu'avec `ELECTRON_ENABLE_LOGGING=1`.
 - **Ne refiltrer qu'en cas de changement** : modifier le filtre d'Interception se fait en deux appels, et une touche pourrait passer entre les deux. L'appli ne le refait donc que si le clavier a vraiment changé de place.
 - **npm 11 bloque les scripts d'installation** : le binaire d'Electron a dû être téléchargé avec `node node_modules/electron/install.js`. koffi n'en a pas besoin, puisque son binaire Windows arrive dans le paquet `@koromix/koffi-win32-x64`.
 
-## 4. Et après ?
+- **Un code de touche n'est pas une lettre** : Interception parle en positions physiques (codes de balayage). Une même position porte un A sur un AZERTY et un Q sur un QWERTY. Tout ce qui est montré à l'utilisateur ou envoyé comme lettre doit passer par la disposition du clavier.
 
-- Tester la capture réelle après installation du pilote, et ajuster si besoin.
+## 5. Et après ?
+
+- Tester en vrai les actions OBS, sons et raccourcis (seule l'action média a été essayée sur le clavier réel).
 - Ajouter les secrets de signature au dépôt pour que GitHub Actions signe les installeurs.
 - Idées : plusieurs pages de touches, actions enchaînées (macros), lancer un programme ou un site, démarrage automatique avec Windows.

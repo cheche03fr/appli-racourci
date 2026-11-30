@@ -194,6 +194,7 @@ dialog::backdrop { background: rgba(8, 9, 12, 0.65); backdrop-filter: blur(2px);
 fieldset { display: grid; gap: 12px; margin: 0; padding: 0; border: 0; }
 fieldset[hidden], label[hidden], button[hidden] { display: none; }
 .file-row { display: flex; gap: 8px; }
+.file-row button { flex: none; white-space: nowrap; }
 .error { color: var(--bad); font-size: 13px; }
 .error:empty { display: none; }
 .editor-actions { display: flex; gap: 8px; margin-top: 6px; }

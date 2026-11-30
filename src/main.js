@@ -5,7 +5,8 @@ const path = require('node:path');
 const fs = require('node:fs/promises');
 const { spawn } = require('node:child_process');
 const { createKeyboardCapture } = require('./keyboard/interception');
-const { keyLabel, MEDIA_KEYS } = require('./keyboard/keymap');
+const { keyLabel: baseKeyLabel, MEDIA_KEYS } = require('./keyboard/keymap');
+const { createLayout } = require('./keyboard/layout');
 const { validateAction, validateBinding, loadConfig, saveConfig } = require('./config');
 const { createObs } = require('./obs');
 const { createActionRunner } = require('./actions');
@@ -42,8 +43,10 @@ function decrypt(stored) {
   }
 }
 
+const layout = createLayout();
+const keyLabel = (id) => baseKeyLabel(id, layout.charOf);
 const obs = createObs(() => ({ url: config.obs.url, password: decrypt(config.obs.password) }));
-const runAction = createActionRunner({ sendStrokes, playSound, obs });
+const runAction = createActionRunner({ sendStrokes, playSound, obs, scanCodeOf: layout.scanCodeOf });
 
 function send(channel, payload) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
@@ -151,6 +154,22 @@ function learnKey() {
   });
 }
 
+const ESC_ID = '1';
+const SAME_MODIFIER = { RCtrl: 'Ctrl', RShift: 'Shift', RWin: 'Win' };
+
+/** Records a combination on any keyboard (before Windows sees it) and returns it as text, e.g. "Alt+Tab". */
+async function recordShortcut() {
+  requireCapture();
+  const { modifiers, key } = await capture.recordShortcut();
+  if (key === ESC_ID && modifiers.length === 0) throw new Error('Annulé');
+  const names = [...modifiers, key].map((id) => {
+    const name = keyLabel(id);
+    if (name.startsWith('Touche ')) throw new Error(`${name} non prise en charge : écris le raccourci à la main.`);
+    return SAME_MODIFIER[name] || name;
+  });
+  return names.join('+');
+}
+
 /** Runs the Interception installer as administrator (Windows asks for confirmation). */
 function installDriver() {
   const exe = path.join(interceptionDir, 'install-interception.exe').replace(/'/g, "''");
@@ -176,6 +195,8 @@ const handlers = {
   },
   'learn-key': learnKey,
   'cancel-learn': cancelLearning,
+  'record-shortcut': recordShortcut,
+  'cancel-record': () => { if (capture) capture.cancelSession(); },
   'save-binding': (id, binding) => {
     checkKeyId(id);
     return persist({ ...config, bindings: { ...config.bindings, [id]: validateBinding(binding) } });

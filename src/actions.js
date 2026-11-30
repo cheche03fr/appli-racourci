@@ -9,14 +9,14 @@ function obsRequestData(action) {
 }
 
 /**
- * @param {{sendStrokes: Function, playSound: Function, obs: {call: Function}}} deps
+ * @param {{sendStrokes: Function, playSound: Function, obs: {call: Function}, scanCodeOf?: Function}} deps
  * @returns {(action: object) => Promise<void>} runs one validated action
  */
-function createActionRunner({ sendStrokes, playSound, obs }) {
+function createActionRunner({ sendStrokes, playSound, obs, scanCodeOf }) {
   return async function run(action) {
     switch (action.type) {
       case 'shortcut':
-        return sendStrokes(shortcutToStrokes(action.keys));
+        return sendStrokes(shortcutToStrokes(action.keys, scanCodeOf));
       case 'media':
         return sendStrokes(shortcutToStrokes(action.key));
       case 'sound':
