@@ -87,9 +87,21 @@ function renderStatus() {
 }
 
 function setupStep(title, text, ...actions) {
-  return [el('h2', { id: 'setup-title' }, title), el('p', {}, text), el('div', { class: 'row' }, ...actions)];
+  return [el('p', { class: 'setup-step' }, title), el('p', {}, text), el('div', { class: 'row' }, ...actions)];
 }
 
+const isSetupDone = () => state.driver.status === 'ok' && Boolean(state.keyboard) && !identifying;
+
+/** Main screen: a banner leading to Settings while the driver or the keyboard is missing. */
+function renderSetupNotice() {
+  const notice = $('setup-notice');
+  notice.hidden = isSetupDone();
+  $('setup-notice-text').textContent = state.driver.status === 'ok'
+    ? 'Choisis ton clavier Stream Deck pour commencer.'
+    : 'Installe le pilote Interception pour commencer : il bloque les touches du clavier Stream Deck dans les autres programmes.';
+}
+
+/** Settings: driver install, then keyboard choice. */
 function renderSetup() {
   const { driver, keyboard, keyboardConnected } = state;
   const panel = $('setup');
@@ -114,17 +126,19 @@ function renderSetup() {
     );
   } else {
     content = setupStep(
-      'Clavier Stream Deck',
+      keyboardConnected ? 'Clavier branché' : 'Clavier débranché',
       keyboardConnected
         ? 'Ses touches sont réservées à Appli Racourci : aucun autre programme ne les reçoit.'
         : "Le clavier n'est pas branché. Rebranche-le : il sera reconnu automatiquement.",
-      el('code', { class: 'hwid', title: keyboard.hardwareId }, keyboard.hardwareId || `Clavier n° ${keyboard.device}`),
       el('button', { type: 'button', onclick: identifyKeyboard }, 'Changer de clavier'),
       el('button', { type: 'button', class: 'ghost', onclick: forgetKeyboard }, 'Oublier'),
     );
+    const hwid = el('code', { class: 'hwid', title: keyboard.hardwareId }, keyboard.hardwareId || `Clavier n° ${keyboard.device}`);
+    content.splice(2, 0, hwid); // own line, above the buttons
   }
-  panel.dataset.done = String(driver.status === 'ok' && Boolean(keyboard) && !identifying);
+  panel.dataset.done = String(isSetupDone());
   panel.replaceChildren(...content);
+  renderSetupNotice();
 }
 
 function renderKeys() {
@@ -371,6 +385,7 @@ function initUpdates() {
 
 function initObs() {
   $('open-settings').addEventListener('click', () => $('settings').showModal());
+  $('setup-open-settings').addEventListener('click', () => $('settings').showModal());
   $('close-settings').addEventListener('click', () => $('settings').close());
   $('obs-url').value = state.obs.url;
   $('obs-password').placeholder = state.obs.hasPassword ? 'Enregistré (laisser vide pour le garder)' : 'Aucun';

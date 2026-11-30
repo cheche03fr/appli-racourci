@@ -24,7 +24,10 @@
   </header>
 
   <main>
-    <section id="setup" class="panel setup" aria-labelledby="setup-title" aria-live="polite"></section>
+    <section id="setup-notice" class="panel notice" aria-live="polite" hidden>
+      <p id="setup-notice-text"></p>
+      <button id="setup-open-settings" type="button" class="primary">Ouvrir les paramètres</button>
+    </section>
 
     <section class="panel keys" aria-labelledby="keys-title">
       <div class="panel-head">
@@ -47,6 +50,10 @@
       <header class="editor-head">
         <h2 id="settings-title">Paramètres</h2>
       </header>
+      <section class="settings-section" aria-labelledby="setup-title">
+        <h3 id="setup-title">Clavier Stream Deck</h3>
+        <div id="setup" class="setup" aria-live="polite"></div>
+      </section>
       <section class="settings-section" aria-labelledby="theme-title">
         <h3 id="theme-title">Apparence</h3>
         <div class="segmented" role="radiogroup" aria-labelledby="theme-title">

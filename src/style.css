@@ -131,10 +131,17 @@ main {
 .panel-head { display: flex; align-items: center; justify-content: space-between; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px; }
 
-/* The setup panel shouts until the keyboard is ready, then becomes a quiet status line. */
-.setup[data-done="false"] { border-color: var(--accent); background: linear-gradient(180deg, var(--accent-soft), transparent 70%), var(--surface); }
-.setup[data-done="false"] h2 { color: var(--accent-text); }
-.setup[data-done="true"] p { color: var(--muted); }
+/* Main-screen banner while the driver or keyboard is missing: it leads to Settings. */
+.notice { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-color: var(--accent); background: linear-gradient(180deg, var(--accent-soft), transparent 70%), var(--surface); }
+.notice p { color: var(--accent-text); font-weight: 600; }
+.notice[hidden] { display: none; }
+.notice button { flex: none; white-space: nowrap; }
+
+/* Settings: the current step stands out until the keyboard is ready, then becomes a quiet status line. */
+.setup-step { font-weight: 650; }
+.setup .hwid { justify-self: start; max-width: 100%; }
+.setup[data-done="false"] .setup-step { color: var(--accent-text); }
+.setup[data-done="true"] p:not(.setup-step) { color: var(--muted); }
 
 .hint, .empty { color: var(--muted); font-size: 12.5px; }
 .empty { padding: 28px; text-align: center; border: 1px dashed var(--line); border-radius: var(--radius-l); }

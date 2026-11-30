@@ -73,6 +73,8 @@ Premier retour du terrain : impossible de configurer un raccourci.
 - Le dépôt est passé en **public**, comme Twitch Mod Manager, et la v0.3.0 est la première Release publiée : une appli installée ne peut pas lire les Releases d'un dépôt privé sans y embarquer une clé d'accès, qui serait extractible.
 - 33 tests.
 
+**v0.3.1** — Le choix du clavier rejoint les **Paramètres** (section « Clavier Stream Deck », en tête), avec l'installation du pilote, **Changer de clavier** et **Oublier**. L'écran principal ne garde que la grille des touches. Tant que le pilote ou le clavier manque, un bandeau ambré y propose **Ouvrir les paramètres**, ce qui préserve la mise en route au premier lancement. C'est aussi la première version publiée **après** la 0.3.0 : elle sert de vrai test des mises à jour automatiques.
+
 ## 4. Leçons techniques
 
 - **`contextBridge` crée une variable globale** : `exposeInMainWorld('api', …)` définit `api` dans la page. Écrire `const api = window.api` dans un script classique provoque une `SyntaxError` qui bloque tout le script, et la fenêtre restait vide sans message visible. L'erreur n'est apparue qu'avec `ELECTRON_ENABLE_LOGGING=1`.
