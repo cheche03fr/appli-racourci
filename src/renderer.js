@@ -11,7 +11,6 @@ const OBS_LABELS = {
   SetCurrentProgramScene: 'Changer de scène', ToggleInputMute: 'Couper / rétablir une source',
   ToggleRecord: 'Enregistrement on/off', ToggleStream: 'Stream on/off',
 };
-const TYPE_LABELS = { shortcut: 'Raccourci', media: 'Média', sound: 'Son', obs: 'OBS' };
 const REFRESH_MS = 3000;
 const TOAST_MS = 5000;
 const PRESS_FLASH_MS = 260;
@@ -141,16 +140,33 @@ function renderSetup() {
   renderSetupNotice();
 }
 
+// Order of the groups on the main screen.
+const KEY_GROUPS = [
+  { type: 'obs', title: 'OBS' },
+  { type: 'sound', title: 'Sons' },
+  { type: 'shortcut', title: 'Raccourcis clavier' },
+  { type: 'media', title: 'Média et volume' },
+];
+
+function keyCard(binding) {
+  return el('li', {},
+    el('button', { class: 'key-card', type: 'button', 'data-id': binding.id, 'data-type': binding.action.type, onclick: () => openEditor(binding.id, binding.keyLabel) },
+      el('kbd', { class: 'keycap' }, binding.keyLabel),
+      el('span', { class: 'key-name' }, binding.label || describe(binding.action)),
+      binding.label ? el('span', { class: 'key-action' }, describe(binding.action)) : null));
+}
+
+/** One titled grid per action type; empty types are not shown. */
 function renderKeys() {
-  const cards = [...state.bindings]
-    .sort((a, b) => a.keyLabel.localeCompare(b.keyLabel, 'fr', { numeric: true }))
-    .map((binding) => el('li', {},
-      el('button', { class: 'key-card', type: 'button', 'data-id': binding.id, 'data-type': binding.action.type, onclick: () => openEditor(binding.id, binding.keyLabel) },
-        el('kbd', { class: 'keycap' }, binding.keyLabel),
-        el('span', { class: 'key-name' }, binding.label || describe(binding.action)),
-        el('span', { class: 'key-action' }, `${TYPE_LABELS[binding.action.type]} · ${describe(binding.action)}`))));
-  $('key-grid').replaceChildren(...cards);
-  $('keys-empty').hidden = cards.length > 0;
+  const sorted = [...state.bindings].sort((a, b) => a.keyLabel.localeCompare(b.keyLabel, 'fr', { numeric: true }));
+  const groups = KEY_GROUPS
+    .map((group) => ({ ...group, bindings: sorted.filter((binding) => binding.action.type === group.type) }))
+    .filter((group) => group.bindings.length > 0)
+    .map((group) => el('section', { class: 'key-group', 'data-type': group.type, 'aria-label': group.title },
+      el('h3', {}, group.title, el('span', { class: 'key-count' }, String(group.bindings.length))),
+      el('ul', { class: 'key-grid' }, ...group.bindings.map(keyCard))));
+  $('key-groups').replaceChildren(...groups);
+  $('keys-empty').hidden = sorted.length > 0;
 }
 
 function render() {

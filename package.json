@@ -1,6 +1,6 @@
 {
   "name": "appli-racourci",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Transforme un clavier dédié en Stream Deck : ses touches pilotent OBS, jouent des sons, envoient des raccourcis, sans atteindre les autres programmes.",
   "main": "src/main.js",
   "scripts": {

@@ -81,6 +81,8 @@ Premier retour du terrain : impossible de configurer un raccourci.
 
 **v0.3.3** — **Connexion automatique à OBS** : dès le lancement, puis toutes les 10 secondes tant qu'elle n'est pas établie (OBS fermé, ou ouvert après l'appli). Si OBS est fermé puis rouvert, l'appli se reconnecte toute seule. Les échecs restent silencieux, puisque OBS peut tout simplement être fermé. La pastille « OBS connecté » reflète donc l'état réel dès le démarrage. Testé : 3 tentatives en 21 s vers un OBS absent, sans erreur, et arrêt propre de la boucle.
 
+**v0.3.4** — **Touches classées par action** : l'écran principal regroupe les touches en **OBS**, **Sons**, **Raccourcis clavier** et **Média et volume**. Chaque groupe a un titre avec un repère de sa couleur et le nombre de touches, et les groupes vides sont masqués. Sans nom personnalisé, une carte n'affiche plus deux fois la même description (« Ctrl+Z / Ctrl+Z »).
+
 ## 4. Leçons techniques
 
 - **`contextBridge` crée une variable globale** : `exposeInMainWorld('api', …)` définit `api` dans la page. Écrire `const api = window.api` dans un script classique provoque une `SyntaxError` qui bloque tout le script, et la fenêtre restait vide sans message visible. L'erreur n'est apparue qu'avec `ELECTRON_ENABLE_LOGGING=1`.

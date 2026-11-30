@@ -183,6 +183,15 @@ input[type="range"] { accent-color: var(--accent); }
 .obs-result[data-kind="bad"] { color: var(--bad); }
 
 /* ---- Keys ---- */
+.key-groups { display: grid; gap: 24px; }
+.key-group { --tone: var(--accent); display: grid; gap: 10px; }
+.key-group[data-type="obs"] { --tone: var(--obs); }
+.key-group[data-type="sound"] { --tone: var(--sound); }
+.key-group[data-type="shortcut"] { --tone: var(--shortcut); }
+.key-group[data-type="media"] { --tone: var(--media); }
+.key-group h3 { display: flex; align-items: center; gap: 8px; }
+.key-group h3::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--tone); }
+.key-count { padding: 0 7px; font-size: 11px; letter-spacing: 0; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; }
 .key-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .key-card {
   --tone: var(--accent);
