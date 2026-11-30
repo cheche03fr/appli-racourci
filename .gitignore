@@ -1,0 +1,6 @@
+node_modules/
+dist/
+# Certificat de signature et son mot de passe : uniquement dans les secrets GitHub
+*.pfx
+*.p12
+mot-de-passe.txt
