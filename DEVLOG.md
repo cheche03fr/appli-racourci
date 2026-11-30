@@ -70,7 +70,7 @@ Premier retour du terrain : impossible de configurer un raccourci.
 - Une mise à jour en attente est installée **avant** que l'appli capture le clavier, donc rien n'est à relâcher.
 - Le workflow GitHub lance maintenant les tests, et un tag `v…` publie une Release (installeur, `latest.yml`, `.blockmap`). Un tag avec un tiret publie une pré-version.
 - Les erreurs d'electron-updater contiennent des pages entières de détails HTTP. Elles sont traduites en une phrase : « Aucune version publiée… », « GitHub injoignable… ».
-- Le dépôt passe en **public**, comme Twitch Mod Manager : une appli installée ne peut pas lire les Releases d'un dépôt privé sans y embarquer une clé d'accès, qui serait extractible.
+- Le dépôt est passé en **public**, comme Twitch Mod Manager, et la v0.3.0 est la première Release publiée : une appli installée ne peut pas lire les Releases d'un dépôt privé sans y embarquer une clé d'accès, qui serait extractible.
 - 33 tests.
 
 ## 4. Leçons techniques
