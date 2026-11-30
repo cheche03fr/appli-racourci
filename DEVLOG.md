@@ -70,6 +70,6 @@ Premier retour du terrain : impossible de configurer un raccourci.
 
 ## 5. Et après ?
 
-- Tester en vrai les actions OBS, sons et raccourcis (seule l'action média a été essayée sur le clavier réel).
+- Vérifié sur le clavier réel : média (volume), raccourcis (`Alt+Tab`) et OBS (connexion avec mot de passe, changement de scène). Reste à confirmer : les sons, couper une source OBS, enregistrement et stream on/off.
 - Ajouter les secrets de signature au dépôt pour que GitHub Actions signe les installeurs.
 - Idées : plusieurs pages de touches, actions enchaînées (macros), lancer un programme ou un site, démarrage automatique avec Windows.
