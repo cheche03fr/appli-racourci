@@ -1,13 +1,14 @@
 'use strict';
 
-const { app, BrowserWindow, Tray, Menu, ipcMain, dialog, nativeImage, safeStorage } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, dialog, nativeImage, nativeTheme, safeStorage } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const { spawn } = require('node:child_process');
 const { createKeyboardCapture } = require('./keyboard/interception');
 const { keyLabel: baseKeyLabel, MEDIA_KEYS } = require('./keyboard/keymap');
 const { createLayout } = require('./keyboard/layout');
-const { validateAction, validateBinding, loadConfig, saveConfig } = require('./config');
+const { THEMES, normalizeUpdates, validateAction, validateBinding, loadConfig, saveConfig } = require('./config');
+const updater = require('./updater');
 const { createObs } = require('./obs');
 const { createActionRunner } = require('./actions');
 
@@ -15,6 +16,7 @@ const TITLE = 'Appli Racourci';
 const KEY_ID = /^(e0-)?\d{1,3}$/;
 const LEARN_TIMEOUT_MS = 20000;
 const MAX_SOUND_BYTES = 50 * 1024 * 1024;
+const WINDOW_BACKGROUND = { dark: '#14161b', light: '#f3f1ec' }; // = --bg in style.css, shown while loading
 const SOUND_TYPES = { '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.flac': 'audio/flac' };
 
 const interceptionDir = app.isPackaged
@@ -102,8 +104,18 @@ function startCapture() {
   }
 }
 
+/** The page follows prefers-color-scheme, which themeSource drives; it also themes the Windows title bar. */
+function applyTheme(theme) {
+  nativeTheme.themeSource = theme;
+  if (win && !win.isDestroyed()) win.setBackgroundColor(WINDOW_BACKGROUND[theme]);
+}
+
 function state() {
   return {
+    version: app.getVersion(),
+    theme: config.theme,
+    updates: config.updates,
+    updateReady: updater.getReadyVersion(),
     driver,
     keyboard: config.keyboard,
     keyboardConnected: Boolean(capture && capture.isConnected()),
@@ -170,6 +182,16 @@ async function recordShortcut() {
   return names.join('+');
 }
 
+/** manual = Settings button: the install dialog is offered again even after "Plus tard". */
+function checkForUpdates(manual) {
+  if (!app.isPackaged) return Promise.reject(new Error('Recherche impossible dans la version de développement.'));
+  return updater.checkForUpdates(config.updates.beta, manual, config.updates.auto);
+}
+
+function checkForUpdatesInBackground() {
+  checkForUpdates(false).catch((error) => console.error('Mise à jour impossible :', error.message));
+}
+
 /** Runs the Interception installer as administrator (Windows asks for confirmation). */
 function installDriver() {
   const exe = path.join(interceptionDir, 'install-interception.exe').replace(/'/g, "''");
@@ -223,6 +245,18 @@ const handlers = {
     return next;
   },
   'obs-lists': () => obs.lists(),
+  'check-updates': () => checkForUpdates(true),
+  'install-update': () => updater.installNow(),
+  'save-update-prefs': (prefs) => {
+    const next = persist({ ...config, updates: normalizeUpdates(prefs) });
+    if (app.isPackaged) checkForUpdatesInBackground(); // a new choice (beta, automatic) applies right away
+    return next;
+  },
+  'save-theme': (theme) => {
+    if (!THEMES.includes(theme)) throw new Error('Thème inconnu');
+    applyTheme(theme);
+    return persist({ ...config, theme });
+  },
   'install-driver': installDriver,
 };
 
@@ -234,7 +268,7 @@ function createWindow() {
     minHeight: 520,
     title: TITLE,
     icon: iconPath,
-    backgroundColor: '#14161b',
+    backgroundColor: WINDOW_BACKGROUND[config.theme],
     show: false,
     webPreferences: {
       contextIsolation: true,
@@ -259,6 +293,7 @@ function createWindow() {
 }
 
 function showWindow() {
+  if (!win) return; // still installing an update at startup
   win.show();
   win.focus();
 }
@@ -279,14 +314,21 @@ if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on('second-instance', showWindow);
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
+    updater.setup({ mainWindowGetter: () => win });
+    // Update downloaded in automatic mode but not installed: "Mise à jour en cours" screen, then restart.
+    // Done before capturing the keyboard, so nothing has to be released.
+    if (await updater.installPendingUpdateAtStartup()) return;
     config = loadConfig(configFile());
+    applyTheme(config.theme); // before the window exists: no flash of the wrong theme
     for (const [channel, handler] of Object.entries(handlers)) {
       ipcMain.handle(channel, (_event, ...args) => handler(...args));
     }
     startCapture();
     createWindow();
     createTray();
+    updater.closeStartupSplash();
+    if (app.isPackaged) checkForUpdatesInBackground();
   });
   app.on('before-quit', (event) => {
     quitting = true;

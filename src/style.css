@@ -6,7 +6,11 @@
   --text: #e9ebf0;
   --muted: #9097a6;
   --accent: #ffb547;      /* "live" amber: a key being pressed, the main action */
-  --accent-ink: #231705;
+  --accent-hover: #ffc36b;
+  --accent-ink: #231705;  /* text on an amber background */
+  --accent-text: #ffb547; /* amber used as text on the page background */
+  --accent-soft: rgba(255, 181, 71, 0.08);
+  --accent-glow: rgba(255, 181, 71, 0.25);
   --ok: #5fd08a;
   --bad: #ff6b6b;
   --warn: #f2c94c;
@@ -14,12 +18,50 @@
   --sound: #4fc3d9;
   --shortcut: #ffb547;
   --media: #f78fb3;
+  --line-hover: #4a5160;
+  --keycap-top: #353a46;
+  --keycap-bottom: #2a2e38;
+  --keycap-border: #454b59;
+  --keycap-shadow: #0d0f13;
+  --shadow: rgba(0, 0, 0, 0.4);
+  --backdrop: rgba(8, 9, 12, 0.65);
   --radius-s: 6px;
   --radius-l: 14px;
   --font-ui: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --font-key: "Cascadia Mono", "Consolas", monospace;
   --fast: 120ms;
   color-scheme: dark;
+}
+
+/* Light theme: chosen in Settings, applied by Electron's nativeTheme (themeSource drives this media query). */
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f3f1ec;
+    --surface: #ffffff;
+    --surface-2: #f8f6f1;
+    --line: #dcd7cc;
+    --text: #1d1f24;
+    --muted: #646a75;
+    --accent-hover: #ffa61f;
+    --accent-text: #9a5800;
+    --accent-soft: rgba(255, 166, 31, 0.12);
+    --accent-glow: rgba(255, 166, 31, 0.35);
+    --ok: #1f8f4e;
+    --bad: #cc3a3a;
+    --warn: #b58300;
+    --obs: #5753d6;
+    --sound: #13839b;
+    --shortcut: #d98a10;
+    --media: #c94a80;
+    --line-hover: #b9b3a6;
+    --keycap-top: #ffffff;
+    --keycap-bottom: #ebe8e1;
+    --keycap-border: #cdc7bb;
+    --keycap-shadow: #bcb5a7;
+    --shadow: rgba(60, 50, 30, 0.14);
+    --backdrop: rgba(40, 36, 28, 0.35);
+    color-scheme: light;
+  }
 }
 
 * { box-sizing: border-box; }
@@ -30,7 +72,7 @@ body {
   font: 14px/1.5 var(--font-ui);
   color: var(--text);
   background:
-    radial-gradient(1200px 500px at 85% -10%, rgba(255, 181, 71, 0.07), transparent 60%),
+    radial-gradient(1200px 500px at 85% -10%, var(--accent-soft), transparent 60%),
     var(--bg);
 }
 
@@ -49,7 +91,7 @@ p { margin: 0; }
 }
 .brand { display: flex; align-items: center; gap: 12px; }
 .brand-mark { display: grid; grid-template-columns: repeat(2, 9px); gap: 3px; }
-.brand-mark i { width: 9px; height: 9px; border-radius: 2px; background: var(--surface-2); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.4); }
+.brand-mark i { width: 9px; height: 9px; border-radius: 2px; background: var(--line); box-shadow: inset 0 -2px 0 var(--shadow); }
 .brand-mark i:first-child { background: var(--accent); }
 
 .status { display: flex; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -79,21 +121,19 @@ p { margin: 0; }
 /* ---- Layout ---- */
 main {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  grid-template-areas: "setup setup" "keys obs";
   gap: 18px;
   padding: 22px 28px 40px;
 }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 20px; }
-.setup { grid-area: setup; display: grid; gap: 8px; }
-.keys { grid-area: keys; display: grid; gap: 16px; align-content: start; }
-.obs { grid-area: obs; display: grid; gap: 14px; align-content: start; }
+.setup { display: grid; gap: 8px; }
+.keys { display: grid; gap: 16px; align-content: start; }
+.topbar-right { display: flex; align-items: center; gap: 14px; }
 .panel-head { display: flex; align-items: center; justify-content: space-between; }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px; }
 
 /* The setup panel shouts until the keyboard is ready, then becomes a quiet status line. */
-.setup[data-done="false"] { border-color: rgba(255, 181, 71, 0.45); background: linear-gradient(180deg, rgba(255, 181, 71, 0.06), transparent 70%), var(--surface); }
-.setup[data-done="false"] h2 { color: var(--accent); }
+.setup[data-done="false"] { border-color: var(--accent); background: linear-gradient(180deg, var(--accent-soft), transparent 70%), var(--surface); }
+.setup[data-done="false"] h2 { color: var(--accent-text); }
 .setup[data-done="true"] p { color: var(--muted); }
 
 .hint, .empty { color: var(--muted); font-size: 12.5px; }
@@ -110,13 +150,13 @@ button {
   cursor: pointer;
   transition: background var(--fast), border-color var(--fast), transform var(--fast);
 }
-button:hover:not(:disabled) { border-color: #4a5160; }
+button:hover:not(:disabled) { border-color: var(--line-hover); }
 button:active:not(:disabled) { transform: translateY(1px); }
 button:disabled { opacity: 0.5; cursor: default; }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
-button.primary:hover:not(:disabled) { background: #ffc36b; border-color: #ffc36b; }
+button.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
 button.ghost { background: transparent; }
-button.danger { background: transparent; color: var(--bad); border-color: rgba(255, 107, 107, 0.4); }
+button.danger { background: transparent; color: var(--bad); border-color: var(--bad); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 label { display: grid; gap: 5px; font-size: 12.5px; color: var(--muted); }
@@ -148,14 +188,14 @@ input[type="range"] { accent-color: var(--accent); }
   background: var(--surface-2);
   border: 1px solid var(--line);
   border-radius: 12px;
-  box-shadow: inset 3px 0 0 var(--tone), 0 2px 0 rgba(0, 0, 0, 0.35);
+  box-shadow: inset 3px 0 0 var(--tone), 0 2px 0 var(--shadow);
 }
 .key-card[data-type="obs"] { --tone: var(--obs); }
 .key-card[data-type="sound"] { --tone: var(--sound); }
 .key-card[data-type="shortcut"] { --tone: var(--shortcut); }
 .key-card[data-type="media"] { --tone: var(--media); }
 .key-card:hover { transform: translateY(-1px); }
-.key-card.pressed { transform: translateY(2px); border-color: var(--accent); box-shadow: inset 3px 0 0 var(--tone), 0 0 0 3px rgba(255, 181, 71, 0.25), 0 0 24px rgba(255, 181, 71, 0.25); }
+.key-card.pressed { transform: translateY(2px); border-color: var(--accent); box-shadow: inset 3px 0 0 var(--tone), 0 0 0 3px var(--accent-glow), 0 0 24px var(--accent-glow); }
 .key-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .key-action { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -166,14 +206,14 @@ input[type="range"] { accent-color: var(--accent); }
   font: 600 12px var(--font-key);
   text-align: center;
   color: var(--text);
-  background: linear-gradient(180deg, #353a46, #2a2e38);
-  border: 1px solid #454b59;
+  background: linear-gradient(180deg, var(--keycap-top), var(--keycap-bottom));
+  border: 1px solid var(--keycap-border);
   border-radius: 6px;
-  box-shadow: 0 2px 0 #0d0f13;
+  box-shadow: 0 2px 0 var(--keycap-shadow);
 }
 .keycap.big { min-width: 56px; padding: 10px 12px; font-size: 16px; }
 
-.learn { display: flex; align-items: center; gap: 12px; padding: 12px 14px; color: var(--accent); background: rgba(255, 181, 71, 0.08); border-radius: var(--radius-s); }
+.learn { display: flex; align-items: center; gap: 12px; padding: 12px 14px; color: var(--accent-text); background: var(--accent-soft); border-radius: var(--radius-s); }
 .learn[hidden] { display: none; }
 .pulse { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); animation: pulse 1.2s ease-out infinite; }
 @keyframes pulse { from { box-shadow: 0 0 0 0 rgba(255, 181, 71, 0.6); } to { box-shadow: 0 0 0 12px rgba(255, 181, 71, 0); } }
@@ -186,10 +226,21 @@ dialog {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-l);
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 30px 80px var(--shadow);
 }
-dialog::backdrop { background: rgba(8, 9, 12, 0.65); backdrop-filter: blur(2px); }
-#editor-form { display: grid; gap: 14px; padding: 22px; }
+dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(2px); }
+#editor-form, .settings-body { display: grid; gap: 14px; padding: 22px; }
+.settings-section { display: grid; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
+/* Two-option switch built on real radio buttons (keyboard and screen readers work as usual). */
+.segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-s); }
+.segmented label { display: block; padding: 7px; text-align: center; color: var(--muted); font-size: 13.5px; border-radius: 4px; cursor: pointer; transition: background var(--fast), color var(--fast); }
+.segmented input { position: absolute; opacity: 0; pointer-events: none; }
+.segmented label:has(input:checked) { color: var(--accent-ink); background: var(--accent); font-weight: 600; }
+.segmented label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+label.check { display: flex; align-items: center; gap: 9px; color: var(--text); font-size: 13.5px; cursor: pointer; }
+label.check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+#install-update[hidden] { display: none; }
+h3 { margin: 0; font-size: 13px; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
 .editor-head { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
 fieldset { display: grid; gap: 12px; margin: 0; padding: 0; border: 0; }
 fieldset[hidden], label[hidden], button[hidden] { display: none; }
@@ -209,16 +260,13 @@ fieldset[hidden], label[hidden], button[hidden] { display: none; }
   border: 1px solid var(--line);
   border-left: 3px solid var(--muted);
   border-radius: var(--radius-s);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 10px 30px var(--shadow);
   animation: rise 160ms ease-out;
 }
 .toast.ok { border-left-color: var(--ok); }
 .toast.error { border-left-color: var(--bad); }
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 
-@media (max-width: 860px) {
-  main { grid-template-columns: 1fr; grid-template-areas: "setup" "keys" "obs"; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

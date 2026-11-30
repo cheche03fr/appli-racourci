@@ -18,9 +18,18 @@ Application Electron. Les installeurs sont signés avec le certificat `cheche03f
 1. **Installer le pilote** : au premier lancement, clique sur **Installer le pilote**. Windows demande l'autorisation, puis **redémarre le PC**. Le pilote gratuit [Interception](https://github.com/oblitum/Interception) est ce qui permet de bloquer les touches du clavier Stream Deck avant qu'elles n'atteignent les autres programmes.
 2. **Choisir ton clavier Stream Deck** : branche-le, clique sur **Choisir mon clavier**, puis appuie sur une de ses touches. ⚠️ Pas sur ton clavier principal, sinon c'est lui qui serait réservé. Si ça arrive, clique sur **Oublier** à la souris.
 3. **Configurer les touches** : clique sur **Ajouter une touche**, appuie sur la touche voulue du clavier Stream Deck, choisis l'action, clique sur **Tester**, puis **Enregistrer**.
-4. **OBS** (facultatif) : dans OBS, ouvre *Outils → Paramètres du serveur WebSocket* et coche *Activer le serveur WebSocket*. Recopie ensuite l'adresse (`ws://127.0.0.1:4455` par défaut) et le mot de passe dans le panneau OBS de l'appli.
+4. **OBS** (facultatif) : dans OBS, ouvre *Outils → Paramètres du serveur WebSocket* et coche *Activer le serveur WebSocket*. Clique sur *Afficher les informations de connexion* et recopie le mot de passe dans **Paramètres → Connexion à OBS** (bouton en haut à droite de l'appli). L'adresse par défaut, `ws://127.0.0.1:4455`, convient quand OBS est sur le même PC.
 
 Fermer la fenêtre garde le Stream Deck actif dans la zone de notification, en bas à droite de la barre des tâches. Pour arrêter l'appli, fais un clic droit sur son icône puis choisis **Quitter**. Tant que l'appli est arrêtée, le clavier Stream Deck redevient un clavier normal.
+
+## Mises à jour
+
+L'appli cherche une nouvelle version au démarrage, dans les [Releases GitHub](https://github.com/cheche03fr/appli-racourci/releases). Les réglages sont dans **Paramètres → Mises à jour** :
+
+- **Par défaut**, la nouvelle version se télécharge en arrière-plan, puis une fenêtre demande « Installer maintenant / Plus tard ». Rien ne s'installe sans ton accord.
+- **Mises à jour automatiques** : la nouvelle version se télécharge seule, et un bouton **Mettre à jour** apparaît en haut. Si tu ne l'utilises pas, elle s'installe au prochain démarrage, derrière un écran « Mise à jour en cours ».
+- **Recevoir les versions bêta** : propose aussi les pré-versions (tags `v1.2.3-beta.1`).
+- Le bouton **Rechercher une mise à jour** lance une recherche tout de suite.
 
 ## Bon à savoir
 
@@ -55,7 +64,16 @@ Get-AuthenticodeSignature "dist\Appli-Racourci-Setup-0.2.0.exe"
 
 ## Compilation automatique (GitHub Actions)
 
-Le workflow [`.github/workflows/build.yml`](.github/workflows/build.yml) compile et signe l'installeur à chaque push sur `main`. Il est téléchargeable dans l'onglet **Actions** du dépôt (artefact `appli-racourci-setup`). Un tag `v1.2.3` fixe la version de l'installeur.
+Le workflow [`.github/workflows/build.yml`](.github/workflows/build.yml) lance les tests, puis compile et signe l'installeur à chaque push sur `main`. Il est téléchargeable dans l'onglet **Actions** du dépôt (artefact `appli-racourci-setup`).
+
+**Publier une version** : un tag `v…` fixe la version de l'installeur et crée une **Release GitHub** avec l'installeur, `latest.yml` et le `.blockmap`. C'est là que les applis installées vont chercher leurs mises à jour.
+
+```powershell
+git tag v0.3.1
+git push origin v0.3.1
+```
+
+Un tag avec un tiret (`v0.4.0-beta.1`) crée une pré-version, proposée seulement si « Recevoir les versions bêta » est coché. Le dépôt doit être **public** : une appli installée ne peut pas lire les Releases d'un dépôt privé.
 
 Avant la première compilation, ajouter les secrets de signature au dépôt (une seule fois) :
 

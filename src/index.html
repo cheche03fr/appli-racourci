@@ -12,11 +12,15 @@
       <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <h1>Appli Racourci</h1>
     </div>
-    <ul class="status" aria-label="État">
-      <li id="status-driver" class="chip">Pilote</li>
-      <li id="status-keyboard" class="chip">Clavier</li>
-      <li id="status-obs" class="chip">OBS</li>
-    </ul>
+    <div class="topbar-right">
+      <ul class="status" aria-label="État">
+        <li id="status-driver" class="chip">Pilote</li>
+        <li id="status-keyboard" class="chip">Clavier</li>
+        <li id="status-obs" class="chip">OBS</li>
+      </ul>
+      <button id="install-update" type="button" class="primary" hidden>Mettre à jour</button>
+      <button id="open-settings" type="button" class="ghost">Paramètres</button>
+    </div>
   </header>
 
   <main>
@@ -36,21 +40,51 @@
       <p id="keys-empty" class="empty">Aucune touche configurée. Clique sur « Ajouter une touche », puis appuie sur une touche de ton clavier Stream Deck.</p>
     </section>
 
-    <section class="panel obs" aria-labelledby="obs-title">
-      <h2 id="obs-title">OBS</h2>
-      <form id="obs-form" class="obs-form">
-        <label>Adresse
-          <input id="obs-url" type="text" spellcheck="false" autocomplete="off" required>
-        </label>
-        <label>Mot de passe
-          <input id="obs-password" type="password" autocomplete="off">
-        </label>
-        <button type="submit" class="primary">Enregistrer et tester</button>
-      </form>
-      <p id="obs-result" class="obs-result" role="status"></p>
-      <p class="hint">Dans OBS : <strong>Outils → Paramètres du serveur WebSocket</strong>, coche « Activer le serveur WebSocket », puis recopie ici le port et le mot de passe.</p>
-    </section>
   </main>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <div class="settings-body">
+      <header class="editor-head">
+        <h2 id="settings-title">Paramètres</h2>
+      </header>
+      <section class="settings-section" aria-labelledby="theme-title">
+        <h3 id="theme-title">Apparence</h3>
+        <div class="segmented" role="radiogroup" aria-labelledby="theme-title">
+          <label><input type="radio" name="theme" value="dark"> Sombre</label>
+          <label><input type="radio" name="theme" value="light"> Clair</label>
+        </div>
+      </section>
+      <section class="settings-section" aria-labelledby="obs-title">
+        <h3 id="obs-title">Connexion à OBS</h3>
+        <form id="obs-form" class="obs-form">
+          <label>Adresse
+            <input id="obs-url" type="text" spellcheck="false" autocomplete="off" required>
+          </label>
+          <label>Mot de passe
+            <input id="obs-password" type="password" autocomplete="off">
+          </label>
+          <button type="submit" class="primary">Enregistrer et tester</button>
+        </form>
+        <p id="obs-result" class="obs-result" role="status"></p>
+        <p class="hint">Dans OBS : <strong>Outils → Paramètres du serveur WebSocket</strong>, coche « Activer le serveur WebSocket », puis clique sur « Afficher les informations de connexion » et recopie ici le mot de passe. L'adresse par défaut convient quand OBS est sur ce PC.</p>
+      </section>
+      <section class="settings-section" aria-labelledby="updates-title">
+        <h3 id="updates-title">Mises à jour</h3>
+        <p class="hint">Version installée : <strong id="app-version"></strong></p>
+        <label class="check"><input id="update-beta" type="checkbox"> Recevoir les versions bêta</label>
+        <label class="check"><input id="update-auto" type="checkbox"> Mises à jour automatiques</label>
+        <p class="hint">Sans mise à jour automatique, une fenêtre te demande avant d'installer. Avec, la nouvelle version se télécharge seule : un bouton « Mettre à jour » apparaît en haut, sinon elle s'installe au prochain démarrage.</p>
+        <div class="row">
+          <button id="check-updates" type="button">Rechercher une mise à jour</button>
+          <span id="update-status" class="hint" role="status"></span>
+        </div>
+      </section>
+      <footer class="editor-actions">
+        <span class="spacer"></span>
+        <button id="close-settings" type="button">Fermer</button>
+      </footer>
+    </div>
+  </dialog>
 
   <dialog id="editor" aria-labelledby="editor-title">
     <form id="editor-form" method="dialog">

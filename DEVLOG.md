@@ -60,6 +60,19 @@ Premier retour du terrain : impossible de configurer un raccourci.
 
 **v0.2.3** — Troisième retour : `Alt+Tab` était bien enregistré, mais la touche du Corsair ne faisait plus rien. Le diagnostic s'est fait par élimination. L'envoi direct d'`Alt+Tab` par le pilote marchait, et l'action déclenchée de l'intérieur de l'appli (via le débogueur Chromium) aussi. Seul l'appui physique échouait, et un simple redémarrage de l'appli le réparait. La cause : pour ignorer les répétitions d'une touche maintenue, l'appli retenait les touches « enfoncées » jusqu'à leur relâchement. Pendant une session exclusive, ce relâchement était avalé par la session, et la touche restait marquée enfoncée pour toujours. Correctifs : la liste est vidée à la fin de chaque session, et une touche silencieuse depuis plus de 1,1 s compte comme un nouvel appui (les répétitions de Windows arrivent toujours avant). Une touche ne peut donc plus rester bloquée. 3 tests de plus (27 au total).
 
+**v0.2.4** — La connexion à OBS quitte l'écran principal pour une fenêtre **Paramètres**, ouverte par un bouton en haut à droite. La grille des touches prend toute la largeur. L'aide explique maintenant où trouver le mot de passe dans OBS (*Afficher les informations de connexion*).
+
+**v0.2.5** — **Mode clair et mode sombre**, au choix dans *Paramètres → Apparence*. Le choix est enregistré dans la configuration et appliqué par Electron (`nativeTheme.themeSource`). La page suit donc `prefers-color-scheme`, et la barre de titre Windows change aussi. Le thème est appliqué avant l'ouverture de la fenêtre, donc il n'y a pas d'éclair de la mauvaise couleur au démarrage. Le thème clair est un fond « papier » chaud, avec des touches en relief clair, et garde l'ambre du logo. Les ambres utilisés comme texte sont assombris pour rester lisibles sur fond clair. Toutes les couleurs écrites en dur sont devenues des variables CSS.
+
+**v0.3.0** — **Mises à jour automatiques**, sur le modèle de Twitch Mod Manager : même module `updater.js` (electron-updater), même comportement, aux couleurs d'Appli Racourci.
+- Recherche au démarrage dans les Releases GitHub. Par défaut, une fenêtre « Installer maintenant / Plus tard » : rien ne s'installe sans accord.
+- *Paramètres → Mises à jour* : versions bêta, mode automatique (bouton **Mettre à jour** dans l'en-tête, sinon installation au démarrage suivant derrière un écran « Mise à jour en cours »), bouton **Rechercher une mise à jour**, et version installée.
+- Une mise à jour en attente est installée **avant** que l'appli capture le clavier, donc rien n'est à relâcher.
+- Le workflow GitHub lance maintenant les tests, et un tag `v…` publie une Release (installeur, `latest.yml`, `.blockmap`). Un tag avec un tiret publie une pré-version.
+- Les erreurs d'electron-updater contiennent des pages entières de détails HTTP. Elles sont traduites en une phrase : « Aucune version publiée… », « GitHub injoignable… ».
+- Le dépôt passe en **public**, comme Twitch Mod Manager : une appli installée ne peut pas lire les Releases d'un dépôt privé sans y embarquer une clé d'accès, qui serait extractible.
+- 33 tests.
+
 ## 4. Leçons techniques
 
 - **`contextBridge` crée une variable globale** : `exposeInMainWorld('api', …)` définit `api` dans la page. Écrire `const api = window.api` dans un script classique provoque une `SyntaxError` qui bloque tout le script, et la fenêtre restait vide sans message visible. L'erreur n'est apparue qu'avec `ELECTRON_ENABLE_LOGGING=1`.

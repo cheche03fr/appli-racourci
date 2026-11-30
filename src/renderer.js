@@ -78,6 +78,12 @@ function renderStatus() {
   if (!keyboard) setChip('status-keyboard', 'Aucun clavier', 'warn');
   else setChip('status-keyboard', keyboardConnected ? 'Clavier branché' : 'Clavier débranché', keyboardConnected ? 'ok' : 'bad');
   setChip('status-obs', obs.connected ? 'OBS connecté' : 'OBS non connecté', obs.connected ? 'ok' : 'idle');
+  const installButton = $('install-update');
+  installButton.hidden = !state.updateReady;
+  if (state.updateReady) {
+    installButton.textContent = `Mettre à jour (v${state.updateReady})`;
+    installButton.title = 'Installer la mise à jour téléchargée : l\'application redémarre';
+  }
 }
 
 function setupStep(title, text, ...actions) {
@@ -317,7 +323,55 @@ async function learnKey() {
 
 // ---- OBS settings ----
 
+function initTheme() {
+  const radios = document.querySelectorAll('input[name="theme"]');
+  for (const radio of radios) {
+    radio.checked = radio.value === state.theme;
+    radio.addEventListener('change', () => guarded(async () => {
+      state = await api.saveTheme(radio.value); // the page follows the system color scheme set by the main process
+    }));
+  }
+}
+
+function initUpdates() {
+  $('app-version').textContent = state.version;
+  const beta = $('update-beta');
+  const auto = $('update-auto');
+  beta.checked = state.updates.beta;
+  auto.checked = state.updates.auto;
+  const savePrefs = () => guarded(async () => {
+    state = await api.saveUpdatePrefs({ beta: beta.checked, auto: auto.checked });
+    render();
+  });
+  beta.addEventListener('change', savePrefs);
+  auto.addEventListener('change', savePrefs);
+
+  $('check-updates').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    const status = $('update-status');
+    button.disabled = true;
+    status.textContent = 'Recherche en cours…';
+    try {
+      const result = await api.checkForUpdates();
+      if (!result.updateAvailable) status.textContent = `Tu as la dernière version (${state.version}).`;
+      else if (state.updates.auto) status.textContent = `Version ${result.version} trouvée : téléchargement, puis bouton « Mettre à jour » en haut.`;
+      else status.textContent = `Version ${result.version} trouvée : téléchargement, puis une fenêtre te proposera de l'installer.`;
+    } catch (error) {
+      status.textContent = `Recherche impossible : ${error.message}`;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $('install-update').addEventListener('click', (event) => guarded(async () => {
+    event.currentTarget.textContent = 'Installation…';
+    if (!(await api.installUpdate())) throw new Error('Aucune mise à jour prête à installer.');
+  }, event.currentTarget));
+}
+
 function initObs() {
+  $('open-settings').addEventListener('click', () => $('settings').showModal());
+  $('close-settings').addEventListener('click', () => $('settings').close());
   $('obs-url').value = state.obs.url;
   $('obs-password').placeholder = state.obs.hasPassword ? 'Enregistré (laisser vide pour le garder)' : 'Aucun';
   $('obs-form').addEventListener('submit', (event) => {
@@ -365,6 +419,8 @@ function playSound({ data, type, volume }) {
 async function start() {
   state = await api.getState();
   initEditor();
+  initTheme();
+  initUpdates();
   initObs();
   render();
   $('add-key').addEventListener('click', learnKey);

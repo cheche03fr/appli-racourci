@@ -8,8 +8,20 @@ const OBS_REQUESTS = ['SetCurrentProgramScene', 'ToggleRecord', 'ToggleStream', 
 const SOUND_EXTENSIONS = ['.mp3', '.wav', '.ogg', '.m4a', '.flac'];
 const MAX_TEXT = 300;
 const DEFAULT_OBS_URL = 'ws://127.0.0.1:4455';
+const THEMES = ['dark', 'light'];
 
-const defaults = () => ({ keyboard: null, obs: { url: DEFAULT_OBS_URL, password: '' }, bindings: {} });
+const defaults = () => ({
+  theme: 'dark',
+  updates: { beta: false, auto: false },
+  keyboard: null,
+  obs: { url: DEFAULT_OBS_URL, password: '' },
+  bindings: {},
+});
+
+/** Update preferences: only real booleans count, anything else means "off". */
+function normalizeUpdates(raw) {
+  return { beta: raw?.beta === true, auto: raw?.auto === true };
+}
 
 function text(value, field, { required = true } = {}) {
   const result = typeof value === 'string' ? value.trim() : '';
@@ -58,6 +70,8 @@ function validateBinding(binding) {
 function normalizeConfig(raw) {
   const config = defaults();
   if (!raw || typeof raw !== 'object') return config;
+  if (THEMES.includes(raw.theme)) config.theme = raw.theme;
+  config.updates = normalizeUpdates(raw.updates);
   const keyboard = raw.keyboard;
   if (keyboard && typeof keyboard.hardwareId === 'string' && Number.isInteger(keyboard.device)) {
     config.keyboard = { hardwareId: keyboard.hardwareId, device: keyboard.device };
@@ -104,4 +118,4 @@ function saveConfig(file, config) {
   fs.renameSync(temp, file); // atomic: a crash mid-write never leaves a half-written config
 }
 
-module.exports = { OBS_REQUESTS, validateAction, validateBinding, normalizeConfig, loadConfig, saveConfig };
+module.exports = { OBS_REQUESTS, THEMES, normalizeUpdates, validateAction, validateBinding, normalizeConfig, loadConfig, saveConfig };

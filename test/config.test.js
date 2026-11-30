@@ -40,6 +40,12 @@ test('normalizeConfig drops broken bindings and fills defaults', (t) => {
   assert.deepEqual(config.keyboard, { hardwareId: 'HID\\VID_1', device: 3 });
   assert.deepEqual(Object.keys(config.bindings), ['71']);
   assert.equal(config.obs.url, 'ws://127.0.0.1:4455');
+  assert.equal(config.theme, 'dark');
+});
+
+test('normalizeConfig keeps a known theme and ignores anything else', () => {
+  assert.equal(normalizeConfig({ theme: 'light' }).theme, 'light');
+  assert.equal(normalizeConfig({ theme: 'rose' }).theme, 'dark');
 });
 
 test('saveConfig then loadConfig round-trips, and a corrupted file is kept aside', (t) => {
