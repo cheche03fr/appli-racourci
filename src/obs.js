@@ -3,9 +3,11 @@
 const { OBSWebSocket } = require('obs-websocket-js');
 
 const CONNECT_HELP = "OBS injoignable : vérifie qu'OBS est ouvert et que le serveur WebSocket est activé (Outils → Paramètres du serveur WebSocket).";
+const RECONNECT_MS = 10000; // OBS closed or started after the app: try again this often, silently
 
 /**
- * OBS client that connects on first use and again after OBS was closed.
+ * OBS client: keepConnected() connects at startup and again whenever OBS comes back;
+ * an action also connects on demand if needed.
  * @param {() => {url: string, password: string}} getSettings
  */
 function createObs(getSettings) {
@@ -37,6 +39,13 @@ function createObs(getSettings) {
   return {
     call,
     isConnected: () => connected,
+    /** Connects now, then retries every 10 s while disconnected. Failures stay silent (OBS may simply be closed). */
+    keepConnected() {
+      const attempt = () => ensureConnected().catch(() => {});
+      attempt();
+      const timer = setInterval(() => { if (!connected) attempt(); }, RECONNECT_MS);
+      return () => clearInterval(timer);
+    },
     /** Drops the connection so the next call uses new settings. */
     async reset() {
       if (connected) await obs.disconnect();

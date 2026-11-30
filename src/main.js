@@ -327,6 +327,7 @@ if (!app.requestSingleInstanceLock()) {
     startCapture();
     createWindow();
     createTray();
+    obs.keepConnected();
     updater.closeStartupSplash();
     if (app.isPackaged) checkForUpdatesInBackground();
   });
