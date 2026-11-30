@@ -1,10 +1,11 @@
 {
   "name": "appli-racourci",
-  "version": "0.1.0",
-  "description": "Application de bureau Windows Appli Racourci.",
+  "version": "0.2.0",
+  "description": "Transforme un clavier dédié en Stream Deck : ses touches pilotent OBS, jouent des sons, envoient des raccourcis, sans atteindre les autres programmes.",
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
+    "test": "node --test",
     "dist": "electron-builder --win --publish never",
     "dist:local": "electron-builder --win --publish never -c.win.signtoolOptions.certificateSha1=E19E1BB7F3A3D4D721ECB1391F1D970890ACF246"
   },
@@ -19,9 +20,17 @@
     },
     "files": [
       "src/**/*",
+      "assets/**/*",
       "package.json"
     ],
+    "extraResources": [
+      {
+        "from": "vendor/interception",
+        "to": "interception"
+      }
+    ],
     "win": {
+      "icon": "assets/icon.png",
       "target": [
         "nsis"
       ],
@@ -39,5 +48,9 @@
   "devDependencies": {
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0"
+  },
+  "dependencies": {
+    "koffi": "^3.3.8",
+    "obs-websocket-js": "^5.0.8"
   }
 }

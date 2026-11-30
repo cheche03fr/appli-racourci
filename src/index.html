@@ -2,13 +2,134 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; media-src blob:; object-src 'none'; base-uri 'none'">
   <title>Appli Racourci</title>
-  <style>
-    body { margin: 0; height: 100vh; display: grid; place-items: center; font-family: "Segoe UI", sans-serif; background: #1e1e1e; color: #eee; }
-  </style>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>Appli Racourci</h1>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <h1>Appli Racourci</h1>
+    </div>
+    <ul class="status" aria-label="État">
+      <li id="status-driver" class="chip">Pilote</li>
+      <li id="status-keyboard" class="chip">Clavier</li>
+      <li id="status-obs" class="chip">OBS</li>
+    </ul>
+  </header>
+
+  <main>
+    <section id="setup" class="panel setup" aria-labelledby="setup-title" aria-live="polite"></section>
+
+    <section class="panel keys" aria-labelledby="keys-title">
+      <div class="panel-head">
+        <h2 id="keys-title">Touches</h2>
+        <button id="add-key" class="primary" type="button">Ajouter une touche</button>
+      </div>
+      <p id="learn-hint" class="learn" role="status" hidden>
+        <span class="pulse" aria-hidden="true"></span>
+        Appuie sur la touche à configurer, sur ton clavier Stream Deck…
+        <button id="learn-cancel" type="button" class="ghost">Annuler</button>
+      </p>
+      <ul id="key-grid" class="key-grid"></ul>
+      <p id="keys-empty" class="empty">Aucune touche configurée. Clique sur « Ajouter une touche », puis appuie sur une touche de ton clavier Stream Deck.</p>
+    </section>
+
+    <section class="panel obs" aria-labelledby="obs-title">
+      <h2 id="obs-title">OBS</h2>
+      <form id="obs-form" class="obs-form">
+        <label>Adresse
+          <input id="obs-url" type="text" spellcheck="false" autocomplete="off" required>
+        </label>
+        <label>Mot de passe
+          <input id="obs-password" type="password" autocomplete="off">
+        </label>
+        <button type="submit" class="primary">Enregistrer et tester</button>
+      </form>
+      <p id="obs-result" class="obs-result" role="status"></p>
+      <p class="hint">Dans OBS : <strong>Outils → Paramètres du serveur WebSocket</strong>, coche « Activer le serveur WebSocket », puis recopie ici le port et le mot de passe.</p>
+    </section>
+  </main>
+
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="editor-form" method="dialog">
+      <header class="editor-head">
+        <kbd id="editor-key" class="keycap big"></kbd>
+        <h2 id="editor-title">Configurer la touche</h2>
+      </header>
+
+      <label>Nom (facultatif)
+        <input id="f-label" type="text" maxlength="60" placeholder="Ex. : Scène jeu">
+      </label>
+
+      <label>Action
+        <select id="f-type">
+          <option value="obs">OBS</option>
+          <option value="sound">Jouer un son</option>
+          <option value="shortcut">Raccourci clavier</option>
+          <option value="media">Média et volume</option>
+        </select>
+      </label>
+
+      <fieldset data-type="shortcut">
+        <label>Raccourci
+          <input id="f-keys" type="text" spellcheck="false" placeholder="Ctrl+Shift+M">
+        </label>
+        <p class="hint">Touches séparées par « + ». Exemples : Ctrl+Shift+M, Alt+F4, F13, Win+D.</p>
+      </fieldset>
+
+      <fieldset data-type="media">
+        <label>Touche média
+          <select id="f-media"></select>
+        </label>
+      </fieldset>
+
+      <fieldset data-type="sound">
+        <label>Fichier son
+          <span class="file-row">
+            <input id="f-file" type="text" readonly placeholder="Aucun fichier choisi">
+            <button id="f-pick" type="button">Choisir…</button>
+          </span>
+        </label>
+        <label>Volume <output id="f-volume-out">100 %</output>
+          <input id="f-volume" type="range" min="0" max="100" value="100">
+        </label>
+      </fieldset>
+
+      <fieldset data-type="obs">
+        <label>Action OBS
+          <select id="f-obs-request">
+            <option value="SetCurrentProgramScene">Changer de scène</option>
+            <option value="ToggleInputMute">Couper / rétablir une source audio</option>
+            <option value="ToggleRecord">Démarrer / arrêter l'enregistrement</option>
+            <option value="ToggleStream">Démarrer / arrêter le stream</option>
+          </select>
+        </label>
+        <label data-obs="SetCurrentProgramScene">Scène
+          <input id="f-scene" type="text" list="obs-scenes" spellcheck="false">
+        </label>
+        <label data-obs="ToggleInputMute">Source audio
+          <input id="f-input" type="text" list="obs-inputs" spellcheck="false">
+        </label>
+        <button id="f-obs-load" type="button" class="ghost">Charger les noms depuis OBS</button>
+        <datalist id="obs-scenes"></datalist>
+        <datalist id="obs-inputs"></datalist>
+      </fieldset>
+
+      <p id="editor-error" class="error" role="alert"></p>
+
+      <footer class="editor-actions">
+        <button id="f-delete" type="button" class="danger">Supprimer</button>
+        <span class="spacer"></span>
+        <button id="f-test" type="button">Tester</button>
+        <button id="f-cancel" type="button" class="ghost">Annuler</button>
+        <button id="f-save" type="submit" class="primary">Enregistrer</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <script src="renderer.js"></script>
 </body>
 </html>
