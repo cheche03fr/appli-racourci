@@ -83,6 +83,8 @@ Premier retour du terrain : impossible de configurer un raccourci.
 
 **v0.3.4** — **Touches classées par action** : l'écran principal regroupe les touches en **OBS**, **Sons**, **Raccourcis clavier** et **Média et volume**. Chaque groupe a un titre avec un repère de sa couleur et le nombre de touches, et les groupes vides sont masqués. Sans nom personnalisé, une carte n'affiche plus deux fois la même description (« Ctrl+Z / Ctrl+Z »).
 
+**v0.3.5** — **Une page par type de touche** : les groupes deviennent des onglets (**OBS**, **Sons**, **Raccourcis clavier**, **Média et volume**), chacun avec la couleur de ses cartes et son nombre de touches. **Ajouter une touche** préremplit le type de la page ouverte, et après un enregistrement l'appli affiche la page du type enregistré. La dernière page ouverte est retenue. Une touche pressée sur le clavier Stream Deck illumine aussi l'onglet de son type, visible même depuis une autre page. Chaque page vide affiche un exemple de ce qu'on peut y mettre.
+
 ## 4. Leçons techniques
 
 - **`contextBridge` crée une variable globale** : `exposeInMainWorld('api', …)` définit `api` dans la page. Écrire `const api = window.api` dans un script classique provoque une `SyntaxError` qui bloque tout le script, et la fenêtre restait vide sans message visible. L'erreur n'est apparue qu'avec `ELECTRON_ENABLE_LOGGING=1`.

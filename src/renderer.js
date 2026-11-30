@@ -140,13 +140,22 @@ function renderSetup() {
   renderSetupNotice();
 }
 
-// Order of the groups on the main screen.
-const KEY_GROUPS = [
-  { type: 'obs', title: 'OBS' },
-  { type: 'sound', title: 'Sons' },
-  { type: 'shortcut', title: 'Raccourcis clavier' },
-  { type: 'media', title: 'Média et volume' },
+// One page per action type, in this order.
+const PAGES = [
+  { type: 'obs', title: 'OBS', empty: 'Aucune touche OBS : change de scène, coupe ton micro, lance le stream…' },
+  { type: 'sound', title: 'Sons', empty: 'Aucune touche son : joue un mp3, un wav… à la volée.' },
+  { type: 'shortcut', title: 'Raccourcis clavier', empty: 'Aucun raccourci clavier : Ctrl+Z, Alt+Tab, une touche pour Discord…' },
+  { type: 'media', title: 'Média et volume', empty: 'Aucune touche média : volume, lecture/pause, piste suivante…' },
 ];
+const PAGE_STORAGE_KEY = 'page';
+const isPage = (type) => PAGES.some((page) => page.type === type);
+let currentPage = isPage(localStorage.getItem(PAGE_STORAGE_KEY)) ? localStorage.getItem(PAGE_STORAGE_KEY) : PAGES[0].type;
+
+function showPage(type) {
+  currentPage = type;
+  localStorage.setItem(PAGE_STORAGE_KEY, type);
+  renderKeys();
+}
 
 function keyCard(binding) {
   return el('li', {},
@@ -156,17 +165,25 @@ function keyCard(binding) {
       binding.label ? el('span', { class: 'key-action' }, describe(binding.action)) : null));
 }
 
-/** One titled grid per action type; empty types are not shown. */
+/** Tabs with a count per action type, and the keys of the current page only. */
 function renderKeys() {
   const sorted = [...state.bindings].sort((a, b) => a.keyLabel.localeCompare(b.keyLabel, 'fr', { numeric: true }));
-  const groups = KEY_GROUPS
-    .map((group) => ({ ...group, bindings: sorted.filter((binding) => binding.action.type === group.type) }))
-    .filter((group) => group.bindings.length > 0)
-    .map((group) => el('section', { class: 'key-group', 'data-type': group.type, 'aria-label': group.title },
-      el('h3', {}, group.title, el('span', { class: 'key-count' }, String(group.bindings.length))),
-      el('ul', { class: 'key-grid' }, ...group.bindings.map(keyCard))));
-  $('key-groups').replaceChildren(...groups);
-  $('keys-empty').hidden = sorted.length > 0;
+  const countOf = (type) => sorted.filter((binding) => binding.action.type === type).length;
+  $('page-tabs').replaceChildren(...PAGES.map((page) => el('button', {
+    class: 'page-tab',
+    type: 'button',
+    role: 'tab',
+    'data-type': page.type,
+    'aria-selected': String(page.type === currentPage),
+    onclick: () => showPage(page.type),
+  }, page.title, el('span', { class: 'key-count' }, String(countOf(page.type))))));
+
+  const page = PAGES.find((candidate) => candidate.type === currentPage);
+  const onPage = sorted.filter((binding) => binding.action.type === currentPage);
+  $('key-grid').dataset.type = currentPage;
+  $('key-grid').replaceChildren(...onPage.map(keyCard));
+  $('keys-empty').textContent = `${page.empty} Clique sur « Ajouter une touche », puis appuie sur une touche de ton clavier Stream Deck.`;
+  $('keys-empty').hidden = onPage.length > 0;
 }
 
 function render() {
@@ -225,7 +242,7 @@ function showFieldsFor(type) {
 
 function openEditor(id, keyLabel) {
   const binding = bindingOf(id);
-  const action = binding ? binding.action : { type: 'obs', request: 'SetCurrentProgramScene' };
+  const action = binding ? binding.action : { type: currentPage }; // a new key gets the type of the open page
   editing = { id, keyLabel, isNew: !binding };
   $('editor-key').textContent = keyLabel;
   $('editor-title').textContent = binding ? 'Modifier la touche' : 'Nouvelle touche';
@@ -298,8 +315,11 @@ function initEditor() {
   $('editor-form').addEventListener('submit', (event) => {
     event.preventDefault();
     editorTask(async () => {
-      state = await api.saveBinding(editing.id, { label: $('f-label').value, action: readAction() });
+      const action = readAction();
+      state = await api.saveBinding(editing.id, { label: $('f-label').value, action });
       $('editor').close();
+      currentPage = action.type; // show the page where the key now lives
+      localStorage.setItem(PAGE_STORAGE_KEY, currentPage);
       render();
       toast(`Touche ${editing.keyLabel} enregistrée.`, 'ok');
     }, $('f-save'));
@@ -429,11 +449,17 @@ function initObs() {
 
 // ---- Events from the main process ----
 
+function flash(node) {
+  if (!node) return;
+  node.classList.add('pressed');
+  setTimeout(() => node.classList.remove('pressed'), PRESS_FLASH_MS);
+}
+
+/** The pressed key lights up, and so does its page tab (visible even from another page). */
 function flashKey(id) {
-  const card = document.querySelector(`.key-card[data-id="${CSS.escape(id)}"]`);
-  if (!card) return;
-  card.classList.add('pressed');
-  setTimeout(() => card.classList.remove('pressed'), PRESS_FLASH_MS);
+  flash(document.querySelector(`.key-card[data-id="${CSS.escape(id)}"]`));
+  const binding = bindingOf(id);
+  if (binding) flash(document.querySelector(`.page-tab[data-type="${binding.action.type}"]`));
 }
 
 function playSound({ data, type, volume }) {
